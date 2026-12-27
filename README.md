@@ -1,9 +1,26 @@
 # BloodStrikeExternal — implementação e investigação
 
-Correções dos adaptadores de memória e seus testes em Windows x64 estão em
-[MEMORY-CLIENT-SAFETY.md](MEMORY-CLIENT-SAFETY.md). O documento registra o
-contrato do buffer compartilhado, o encerramento após falhas e os resultados
-da suíte atual.
+## Estado desta revisão — 27/12/2026
+
+O projeto tem um pipeline de captura e visualização implementado, mas ainda não
+há validação de funcionamento completo em partida. A tabela separa o que foi
+observado no jogo do que foi testado em ambiente controlado.
+
+| Área | Última evidência | Estado e limite |
+| --- | --- | --- |
+| Captura no jogo | 01/11/2026, [relatório do menu](reports/live-10936-elevated/RESULTADO.md) | O coletor elevado leu a imagem do módulo e encontrou dois atores com posições decodificadas no menu. Classificação de jogador, projeção final e funcionamento em partida seguem sem validação. |
+| Clientes de memória | 27/12/2026, [revisão e reprodução](MEMORY-CLIENT-SAFETY.md) | Os 20 testes novos passaram em Windows x64; o painel C++ compilou e passou no autoteste. O cliente kernel foi testado com seção simulada. Driver real e concorrência entre processos não foram testados. |
+| Suíte completa | 27/12/2026, [PR desta revisão](https://github.com/PrK071/BloodStrikeExternal/pull/1) | No Windows, 172 testes terminaram com 6 falhas e 45 erros, mesmas contagens do baseline de 152 testes. O CI também está vermelho; os testes novos passaram nos runners Windows e Ubuntu. O primeiro erro de integração é `expected one public target base, found 0`. |
+| Detecção pelo jogo | 27/12/2026 | Não houve teste de detecção nesta revisão; o estado de detecção é desconhecido. |
+
+Para acompanhar a implementação, leia [INTEGRACAO-V7.md](INTEGRACAO-V7.md).
+Para conferir a origem dos símbolos e layouts, consulte o
+[índice de evidências](StaticAnalysis/KNOWLEDGE-INDEX.md). A revisão recente dos
+adaptadores, os limites e os comandos de teste estão em
+[MEMORY-CLIENT-SAFETY.md](MEMORY-CLIENT-SAFETY.md). Os resultados abaixo são
+marcos históricos e valem para as datas e builds indicadas.
+
+## Histórico e evidências
 
 Captura real no menu, 01/11/2026: a leitura do PID selecionado funcionou com o coletor elevado, após falhar com WinError 5 sem elevação. A imagem virtual do módulo foi lida por completo (156.143.616 bytes); o binário permanece local. O registro retornou dois atores com posições decodificadas, ainda sem classificação de jogador, e as rotas de câmera passaram nas verificações implementadas. Isso não demonstra funcionamento em partida: o quadro excedeu o limite de idade do pipeline e a projeção final, visibilidade, HP/equipes e calibração continuam sem validação. [Resultado e limites](reports/live-10936-elevated/RESULTADO.md), [offsets observados](reports/live-10936-elevated/live-offsets.json) e [manifesto do dump](reports/live-10936-elevated/mapped-image-manifest.json). Nenhuma entrada de mira foi enviada.
 
