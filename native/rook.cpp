@@ -651,6 +651,7 @@ void selfTest(){
  put(0x3008,uint8_t(3));put(0x3009,uint8_t(3));put(0x300A,uint8_t(1));put(0x3018,int64_t(2));
  std::memset(static_cast<char*>(memory)+0x3020,0xff,8);put(0x3022,int8_t(0));put(0x3025,int8_t(1));
  put(0x3028,base+0x1000);put(0x3030,U(0x12340000));put(0x3038,base+0x1100);put(0x3040,U(0x56780000));
+ U copied=0;require(sc::read_mem(GetCurrentProcess(),base+0x3028,&copied,sizeof(copied))==0&&copied==base+0x1000,"native exact read and x64 byte-count ABI");
  Reader reader(GetCurrentProcess(),base);PyData py(reader);auto d=py.dict(base+0x2000);
  require(d.at("owner")==0x12340000&&d.at("model")==0x56780000,"native combined dictionary read");
  require(py.dictItem(base+0x2000,"owner")==0x12340000&&py.dictItem(base+0x2000,"model")==0x56780000,"native hash dictionary lookup");
@@ -662,7 +663,7 @@ void selfTest(){
  put(0x5030,uint8_t(2));put(0x5031,uint8_t(2));put(0x5032,uint8_t(1));put(0x5033,uint8_t(1));put(0x5038,U(0xAAAA0000));put(0x5040,U(0xBBBB0000));
  PyData managed(reader);auto md=managed.instance(base+0x5000);require(md.at("owner")==0xAAAA0000&&md.at("model")==0xBBBB0000,"native inline dictionary read");
  bool failedRead=false;try{reader.get<U>(8);}catch(...){failedRead=true;}require(failedRead,"invalid memory rejection");
- atomicFile(appDir/L"self-test.json","{\"status\":\"PASS\",\"checks\":46,\"runtime\":\"native-cpp\"}\n");
+ atomicFile(appDir/L"self-test.json","{\"status\":\"PASS\",\"checks\":47,\"runtime\":\"native-cpp\"}\n");
 }
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR,int){
  wchar_t exe[32768]{};GetModuleFileNameW(nullptr,exe,32768);appDir=fs::path(exe).parent_path();

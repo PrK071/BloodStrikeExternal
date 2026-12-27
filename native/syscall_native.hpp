@@ -65,8 +65,10 @@ inline NTSTATUS read_mem(HANDLE h, uint64_t addr, void* buf, uint32_t size) {
     static DWORD ssn = 0;
     if (!ssn) ssn = resolve_ssn("NtReadVirtualMemory");
     if (!ssn) return (NTSTATUS)0xC0000001;
-    ULONG bytes = 0;
-    return raw_syscall(ssn, (uint64_t)h, addr, (uint64_t)buf, (uint64_t)size, (uint64_t)&bytes);
+    SIZE_T bytes = 0;
+    NTSTATUS status = raw_syscall(ssn, (uint64_t)h, addr, (uint64_t)buf, (uint64_t)size, (uint64_t)&bytes);
+    if (status == 0 && bytes != size) return (NTSTATUS)0x8000000D; // STATUS_PARTIAL_COPY
+    return status;
 }
 
 } // namespace sc

@@ -40,19 +40,23 @@ def _load_dll():
 
 class SyscallProcessMemory:
     """Own a handle opened via a raw NtOpenProcess syscall; read/write via
-    raw NtReadVirtualMemory/NtWriteVirtualMemory syscalls."""
+    raw NtReadVirtualMemory/NtWriteVirtualMemory syscalls. Writes are opt-in."""
 
-    def __init__(self, pid: int):
+    def __init__(self, pid: int, *, writable: bool = False):
         if type(pid) is not int or not 0 < pid <= 0xFFFFFFFF:
             raise ValueError("pid must be a positive DWORD")
+        if type(writable) is not bool:
+            raise TypeError("writable must be bool")
         self.pid = pid
+        self._writable = writable
         self._lock = threading.RLock()
         self._dll = _load_dll()
         self.dictionary_key_hashes = {}
 
-        self._handle = self._dll.sc_open_process(
-            PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_VM_OPERATION | PROCESS_QUERY_LIMITED_INFORMATION,
-            pid)
+        access = PROCESS_VM_READ | PROCESS_QUERY_LIMITED_INFORMATION
+        if writable:
+            access |= PROCESS_VM_WRITE | PROCESS_VM_OPERATION
+        self._handle = self._dll.sc_open_process(access, pid)
         if not self._handle:
             raise ctypes.WinError(ctypes.get_last_error())
 
@@ -77,10 +81,11 @@ class SyscallProcessMemory:
     def read(self, address: int, size: int) -> bytes:
         check_range(address, size)
         with self._lock:
+            handle = self._open_handle()
             if not size:
                 return b""
             buffer = (ctypes.c_ubyte * size)()
-            st = self._dll.sc_read(self._open_handle(), address, buffer, size)
+            st = self._dll.sc_read(handle, address, buffer, size)
             if st != 0:
                 raise MemoryReadError(st, f"syscall read failed at {address:#x} (NTSTATUS {st:#x})")
             return bytes(buffer)
@@ -89,10 +94,13 @@ class SyscallProcessMemory:
         data = bytes(data)
         check_range(address, len(data))
         with self._lock:
+            handle = self._open_handle()
+            if not self._writable:
+                raise PermissionError("process reader was opened read-only; writes require writable=True")
             if not data:
                 return
             buf = (ctypes.c_ubyte * len(data)).from_buffer_copy(data)
-            st = self._dll.sc_write(self._open_handle(), address, buf, len(data))
+            st = self._dll.sc_write(handle, address, buf, len(data))
             if st != 0:
                 raise MemoryReadError(st, f"syscall write failed at {address:#x} (NTSTATUS {st:#x})")
 
