@@ -1,5 +1,10 @@
 # BloodStrikeExternal — implementação e investigação
 
+Correções dos adaptadores de memória e seus testes em Windows x64 estão em
+[MEMORY-CLIENT-SAFETY.md](MEMORY-CLIENT-SAFETY.md). O documento registra o
+contrato do buffer compartilhado, o encerramento após falhas e os resultados
+da suíte atual.
+
 Captura real no menu, 01/11/2026: a leitura do PID selecionado funcionou com o coletor elevado, após falhar com WinError 5 sem elevação. A imagem virtual do módulo foi lida por completo (156.143.616 bytes); o binário permanece local. O registro retornou dois atores com posições decodificadas, ainda sem classificação de jogador, e as rotas de câmera passaram nas verificações implementadas. Isso não demonstra funcionamento em partida: o quadro excedeu o limite de idade do pipeline e a projeção final, visibilidade, HP/equipes e calibração continuam sem validação. [Resultado e limites](reports/live-10936-elevated/RESULTADO.md), [offsets observados](reports/live-10936-elevated/live-offsets.json) e [manifesto do dump](reports/live-10936-elevated/mapped-image-manifest.json). Nenhuma entrada de mira foi enviada.
 
 Os scripts novos são `tools/capture_live_build.py` (PID e diretório de saída novo obrigatórios) e `tools/export_current_status.py` (inventário estático e reconferência das evidências V7). Use `--help` para os argumentos. O coletor não solicita elevação automaticamente. Os [133 testes locais](reports/status-20261101/tests/summary.json) passaram novamente; a [verificação de bytes e recursos](reports/status-20261101/delivery-verification.json) também passou. Os relatórios estáticos anteriores à captura preservam o estado observado naquele momento.

@@ -51,12 +51,15 @@ def _ntdll():
 
 
 class NtProcessMemory:
-    """Own a handle opened via NtOpenProcess; read/write via ntdll directly."""
+    """Own a handle opened via NtOpenProcess; write access is opt-in."""
 
-    def __init__(self, pid: int):
+    def __init__(self, pid: int, *, writable: bool = False):
         if type(pid) is not int or not 0 < pid <= 0xFFFFFFFF:
             raise ValueError("pid must be a positive DWORD")
+        if type(writable) is not bool:
+            raise TypeError("writable must be bool")
         self.pid = pid
+        self._writable = writable
         self._ntdll = _ntdll()
         self._lock = threading.RLock()
         self.dictionary_key_hashes = {}
@@ -64,10 +67,11 @@ class NtProcessMemory:
         cid = _CLIENT_ID(pid, 0)
         oa = _OBJECT_ATTRIBUTES(ctypes.sizeof(_OBJECT_ATTRIBUTES), 0, None, 0, None, None)
         self._handle = wintypes.HANDLE()
-        st = self._ntdll.NtOpenProcess(
-            ctypes.byref(self._handle),
-            PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_VM_OPERATION | PROCESS_QUERY_LIMITED_INFORMATION,
-            ctypes.byref(oa), ctypes.byref(cid))
+        access = PROCESS_VM_READ | PROCESS_QUERY_LIMITED_INFORMATION
+        if writable:
+            access |= PROCESS_VM_WRITE | PROCESS_VM_OPERATION
+        st = self._ntdll.NtOpenProcess(ctypes.byref(self._handle), access,
+                                       ctypes.byref(oa), ctypes.byref(cid))
         if st != 0 or not self._handle:
             raise ctypes.WinError(ctypes.get_last_error() or st)
 
@@ -92,11 +96,12 @@ class NtProcessMemory:
     def read(self, address: int, size: int) -> bytes:
         check_range(address, size)
         with self._lock:
+            handle = self._open_handle()
             if not size:
                 return b""
             buffer = (ctypes.c_ubyte * size)()
             count = ctypes.c_size_t(0)
-            st = self._ntdll.NtReadVirtualMemory(self._open_handle(), address, buffer, size,
+            st = self._ntdll.NtReadVirtualMemory(handle, address, buffer, size,
                                                  ctypes.byref(count))
             if st != 0 or count.value != size:
                 raise MemoryReadError(st or 299,
@@ -108,11 +113,14 @@ class NtProcessMemory:
         data = bytes(data)
         check_range(address, len(data))
         with self._lock:
+            handle = self._open_handle()
+            if not self._writable:
+                raise PermissionError("process reader was opened read-only; writes require writable=True")
             if not data:
                 return
             buf = (ctypes.c_ubyte * len(data)).from_buffer_copy(data)
             count = ctypes.c_size_t(0)
-            st = self._ntdll.NtWriteVirtualMemory(self._open_handle(), address, buf, len(data),
+            st = self._ntdll.NtWriteVirtualMemory(handle, address, buf, len(data),
                                                   ctypes.byref(count))
             if st != 0 or count.value != len(data):
                 raise MemoryReadError(st or 299,
