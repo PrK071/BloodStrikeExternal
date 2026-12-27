@@ -10,7 +10,7 @@ observado no jogo do que foi testado em ambiente controlado.
 | --- | --- | --- |
 | Captura no jogo | 01/11/2026, [relatório do menu](reports/live-10936-elevated/RESULTADO.md) | O coletor elevado leu a imagem do módulo e encontrou dois atores com posições decodificadas no menu. Classificação de jogador, projeção final e funcionamento em partida seguem sem validação. |
 | Clientes de memória | 27/12/2026, [revisão e reprodução](MEMORY-CLIENT-SAFETY.md) | Os 20 testes novos passaram em Windows x64; o painel C++ compilou e passou no autoteste. O cliente kernel foi testado com seção simulada. Driver real e concorrência entre processos não foram testados. |
-| Suíte completa | 27/12/2026, [PR desta revisão](https://github.com/PrK071/BloodStrikeExternal/pull/1) | No Windows, 172 testes terminaram com 6 falhas e 45 erros, mesmas contagens do baseline de 152 testes. O CI também está vermelho; os testes novos passaram nos runners Windows e Ubuntu. O primeiro erro de integração é `expected one public target base, found 0`. |
+| Suíte completa | 27/12/2026, [PR desta revisão](https://github.com/PrK071/BloodStrikeExternal/pull/1) | No Windows, 172 testes terminaram com 6 falhas e 45 erros, mesmas contagens do baseline de 152 testes. O CI também está vermelho. Dos testes novos, 20 passaram no runner Windows; no Ubuntu, 5 passaram e 15 específicos de Windows foram pulados. O primeiro erro de integração é `expected one public target base, found 0`. |
 | Detecção pelo jogo | 27/12/2026 | Não houve teste de detecção nesta revisão; o estado de detecção é desconhecido. |
 
 Para acompanhar a implementação, leia [INTEGRACAO-V7.md](INTEGRACAO-V7.md).
