@@ -1,26 +1,19 @@
 # BloodStrikeExternal — implementação e investigação
 
-## Estado desta revisão — 27/12/2026
+## Estado atual — 27/12/2026
 
-O projeto tem um pipeline de captura e visualização implementado, mas ainda não
-há validação de funcionamento completo em partida. A tabela separa o que foi
-observado no jogo do que foi testado em ambiente controlado.
+O pipeline de captura e visualização está implementado, mas ainda não foi
+validado por completo em partida. Não houve teste de detecção pelo jogo.
 
-| Área | Última evidência | Estado e limite |
-| --- | --- | --- |
-| Captura no jogo | 01/11/2026, [relatório do menu](reports/live-10936-elevated/RESULTADO.md) | O coletor elevado leu a imagem do módulo e encontrou dois atores com posições decodificadas no menu. Classificação de jogador, projeção final e funcionamento em partida seguem sem validação. |
-| Clientes de memória | 27/12/2026, [revisão e reprodução](MEMORY-CLIENT-SAFETY.md) | Os 20 testes novos passaram em Windows x64; o painel C++ compilou e passou no autoteste. O cliente kernel foi testado com seção simulada. Driver real e concorrência entre processos não foram testados. |
-| Suíte completa | 27/12/2026, [PR desta revisão](https://github.com/PrK071/BloodStrikeExternal/pull/1) | No Windows, 172 testes terminaram com 6 falhas e 45 erros, mesmas contagens do baseline de 152 testes. O CI também está vermelho. Dos testes novos, 20 passaram no runner Windows; no Ubuntu, 5 passaram e 15 específicos de Windows foram pulados. O primeiro erro de integração é `expected one public target base, found 0`. |
-| Detecção pelo jogo | 27/12/2026 | Não houve teste de detecção nesta revisão; o estado de detecção é desconhecido. |
+- **Jogo:** captura observada no menu em 01/11/2026; veja o [relatório](reports/live-10936-elevated/RESULTADO.md).
+- **Clientes de memória:** 20 testes passaram no Windows; o autoteste C++ passou. O cliente kernel usou seção simulada. Veja [detalhes e reprodução](MEMORY-CLIENT-SAFETY.md).
+- **Suíte completa:** CI vermelho. Windows: 6 falhas e 45 erros, mesma contagem do baseline. Ubuntu: os testes novos tiveram 5 aprovações e 15 skips específicos de Windows. Primeiro erro de integração: `expected one public target base, found 0`.
 
-Para acompanhar a implementação, leia [INTEGRACAO-V7.md](INTEGRACAO-V7.md).
-Para conferir a origem dos símbolos e layouts, consulte o
-[índice de evidências](StaticAnalysis/KNOWLEDGE-INDEX.md). A revisão recente dos
-adaptadores, os limites e os comandos de teste estão em
-[MEMORY-CLIENT-SAFETY.md](MEMORY-CLIENT-SAFETY.md). Os resultados abaixo são
-marcos históricos e valem para as datas e builds indicadas.
+Para seguir a implementação, leia [INTEGRACAO-V7.md](INTEGRACAO-V7.md). As
+[evidências de símbolos e layouts](StaticAnalysis/KNOWLEDGE-INDEX.md) registram
+as origens e os limites. O histórico abaixo preserva resultados datados.
 
-## Histórico e evidências
+## Histórico
 
 Captura real no menu, 01/11/2026: a leitura do PID selecionado funcionou com o coletor elevado, após falhar com WinError 5 sem elevação. A imagem virtual do módulo foi lida por completo (156.143.616 bytes); o binário permanece local. O registro retornou dois atores com posições decodificadas, ainda sem classificação de jogador, e as rotas de câmera passaram nas verificações implementadas. Isso não demonstra funcionamento em partida: o quadro excedeu o limite de idade do pipeline e a projeção final, visibilidade, HP/equipes e calibração continuam sem validação. [Resultado e limites](reports/live-10936-elevated/RESULTADO.md), [offsets observados](reports/live-10936-elevated/live-offsets.json) e [manifesto do dump](reports/live-10936-elevated/mapped-image-manifest.json). Nenhuma entrada de mira foi enviada.
 
